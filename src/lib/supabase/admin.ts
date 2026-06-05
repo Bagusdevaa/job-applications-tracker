@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { clientEnv, serverEnv } from "@/lib/env";
+import { clientEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/env.server";
 import type { Database } from "@/lib/database.types";
 
 // Bypasses RLS — use only in trusted server code (cron sync, parser). Never
