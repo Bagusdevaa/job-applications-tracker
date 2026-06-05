@@ -1,0 +1,47 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+build/
+# secrets / local env
+.env
+.env.local
+.env*.local
+# claude code personal overrides (keep .claude/settings.json committed)
+.claude/settings.local.json
+# supabase local
+supabase/.branches/
+supabase/.temp/
+# misc
+.DS_Store
+*.log
+npm-debug.log*
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+# testing
+/coverage
+/.next/
+/out/
+# production
+/build
+*.pem
+# debug
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+# env files (can opt-in for committing if needed)
+.env*
+# vercel
+.vercel
+# typescript
+*.tsbuildinfo
+next-env.d.ts
