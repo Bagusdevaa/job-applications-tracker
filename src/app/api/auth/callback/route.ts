@@ -39,7 +39,9 @@ export async function GET(request: Request) {
         null,
       googleRefreshToken: refreshToken,
     });
-  } catch {
+  } catch (e) {
+    // Log (never the token) so a bootstrap failure is visible, not swallowed.
+    console.error("[auth/callback] user bootstrap failed:", e);
     return NextResponse.redirect(`${origin}/login?error=auth`);
   }
 
