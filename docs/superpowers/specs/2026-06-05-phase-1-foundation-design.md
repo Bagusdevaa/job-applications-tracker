@@ -58,7 +58,9 @@ src/
     api/
       health/route.ts   # GET -> { ok: true }, proves API routing works
   lib/
-    env.ts              # Zod env validation
+    env.ts              # Zod validation of client (NEXT_PUBLIC_*) env
+    env.server.ts       # Zod validation of server-only secrets ("server-only")
+    env-format.ts       # shared, secret-free Zod error formatter
     database.types.ts   # hand-written Database type from migration 0001
     utils.ts            # cn() from shadcn
     supabase/
@@ -69,24 +71,26 @@ src/
     ui/                 # shadcn components land here
 ```
 
-## 4. Env module (`src/lib/env.ts`)
+## 4. Env modules (Zod)
 
-Single Zod module with a hard split:
+Zod validation split across two modules for hard bundle isolation (refined from
+a single module during final review, to better guarantee the security goal):
 
-- **clientEnv** — `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-  (safe to use anywhere).
-- **serverEnv** — everything else (`SUPABASE_SERVICE_ROLE_KEY`,
-  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`,
-  `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `TOKEN_ENCRYPTION_KEY`,
-  `CRON_SECRET`); validated **only on the server** (`typeof window === 'undefined'`)
-  so secrets never leak into the browser bundle.
+- **`src/lib/env.ts`** exports **clientEnv** — `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` (safe to import anywhere, browser or server).
+- **`src/lib/env.server.ts`** exports **serverEnv** — everything else
+  (`SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `GOOGLE_REDIRECT_URI`, `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`,
+  `TOKEN_ENCRYPTION_KEY`, `CRON_SECRET`). The module starts with
+  `import "server-only"`, so any client-side import is a build error and the
+  server schema (and its values) can never reach the browser bundle.
+- **`src/lib/env-format.ts`** holds a shared, secret-free error formatter used
+  by both modules (DRY).
 - On missing/invalid values, throw a single aggregated error naming exactly
-  which variables are missing (fail-fast at startup).
+  which variables are missing (fail-fast at import time).
 - Extra validation: `TOKEN_ENCRYPTION_KEY` must decode to 32 bytes of base64
-  (matches the encryption approach used later); URLs must be valid URLs.
-
-Bundling caveat: server vars are referenced only inside the server-guarded
-branch so Next.js never inlines them into client code.
+  (matches the encryption approach used later); URLs are validated with Zod v4
+  `z.url()`.
 
 ## 5. Hand-written `database.types.ts`
 
