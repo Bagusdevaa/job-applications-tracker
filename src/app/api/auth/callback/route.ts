@@ -25,10 +25,14 @@ export async function GET(request: Request) {
   }
 
   const { user } = data.session;
+  if (!user.email) {
+    return NextResponse.redirect(`${origin}/login?error=auth`);
+  }
+
   try {
     await upsertUserFromSession({
       id: user.id,
-      email: user.email ?? "",
+      email: user.email,
       name:
         (user.user_metadata?.full_name as string | undefined) ??
         (user.user_metadata?.name as string | undefined) ??
