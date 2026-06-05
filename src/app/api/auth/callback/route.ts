@@ -11,6 +11,17 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createClient();
+
+  // A session is established by exchangeCodeForSession below. If anything after
+  // that fails, sign the user out before redirecting — otherwise they are left
+  // authenticated but without a users row/token (a half-broken state), and the
+  // middleware would bounce the error redirect from /login back to /dashboard,
+  // hiding the failure.
+  const failAndSignOut = async (reason: string) => {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(`${origin}/login?error=${reason}`);
+  };
+
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.session) {
@@ -21,12 +32,12 @@ export async function GET(request: Request) {
   // (encrypted) before anything else, or the user must re-consent.
   const refreshToken = data.session.provider_refresh_token;
   if (!refreshToken) {
-    return NextResponse.redirect(`${origin}/login?error=missing_gmail_consent`);
+    return failAndSignOut("missing_gmail_consent");
   }
 
   const { user } = data.session;
   if (!user.email) {
-    return NextResponse.redirect(`${origin}/login?error=auth`);
+    return failAndSignOut("auth");
   }
 
   try {
@@ -42,7 +53,7 @@ export async function GET(request: Request) {
   } catch (e) {
     // Log (never the token) so a bootstrap failure is visible, not swallowed.
     console.error("[auth/callback] user bootstrap failed:", e);
-    return NextResponse.redirect(`${origin}/login?error=auth`);
+    return failAndSignOut("auth");
   }
 
   return NextResponse.redirect(`${origin}/dashboard`);
