@@ -1,5 +1,7 @@
 "use client";
 
+import { LogIn } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
@@ -16,5 +18,10 @@ export function SignInButton() {
     });
   };
 
-  return <Button onClick={handleSignIn}>Sign in with Google</Button>;
+  return (
+    <Button onClick={handleSignIn} size="lg" className="w-full">
+      <LogIn aria-hidden="true" />
+      Continue with Google
+    </Button>
+  );
 }
