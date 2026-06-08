@@ -80,3 +80,53 @@ export async function getMessageMetadata(
       : null,
   };
 }
+
+interface GmailPart {
+  mimeType?: string;
+  body?: { data?: string };
+  parts?: GmailPart[];
+}
+
+function decodeBase64Url(data: string): string {
+  return Buffer.from(data, "base64url").toString("utf8");
+}
+
+function findPlainText(part?: GmailPart): string {
+  if (!part) return "";
+  if (part.mimeType === "text/plain" && part.body?.data) {
+    return decodeBase64Url(part.body.data);
+  }
+  for (const child of part.parts ?? []) {
+    const text = findPlainText(child);
+    if (text) return text;
+  }
+  return "";
+}
+
+function extractPlainText(part?: GmailPart): string {
+  if (!part) return "";
+  const plain = findPlainText(part);
+  if (plain) return plain;
+  if (part.body?.data && !part.parts) {
+    return decodeBase64Url(part.body.data);
+  }
+  return "";
+}
+
+export async function getMessageBody(
+  accessToken: string,
+  id: string,
+): Promise<string> {
+  const url = new URL(`${GMAIL_BASE}/messages/${id}`);
+  url.searchParams.set("format", "full");
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    throw new Error(`Gmail get body failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as { payload?: GmailPart };
+  return extractPlainText(data.payload);
+}
