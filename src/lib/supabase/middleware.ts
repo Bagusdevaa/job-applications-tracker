@@ -3,7 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { clientEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/callback", "/api/health"];
+// /api/cron does its own CRON_SECRET auth, so it must bypass session protection.
+const PUBLIC_PATHS = [
+  "/login",
+  "/api/auth/callback",
+  "/api/health",
+  "/api/cron",
+];
 
 function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some(
