@@ -6,7 +6,7 @@ export interface EmailMetadata {
   gmailMessageId: string;
   from: string;
   subject: string;
-  receivedAt: string; // ISO 8601
+  receivedAt: string | null; // ISO 8601, or null if Gmail omits internalDate
 }
 
 export async function listMessageIds(
@@ -68,12 +68,15 @@ export async function getMessageMetadata(
 
   const headers = data.payload?.headers ?? [];
   const header = (name: string) =>
-    headers.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
+    headers.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value ?? "";
 
   return {
     gmailMessageId: data.id,
     from: header("From"),
     subject: header("Subject"),
-    receivedAt: new Date(Number(data.internalDate ?? 0)).toISOString(),
+    // Avoid a misleading 1970 timestamp when internalDate is absent.
+    receivedAt: data.internalDate
+      ? new Date(Number(data.internalDate)).toISOString()
+      : null,
   };
 }

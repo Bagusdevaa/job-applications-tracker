@@ -43,4 +43,15 @@ describe("getMessageMetadata", () => {
       receivedAt: new Date(1700000000000).toISOString(),
     });
   });
+
+  it("returns null receivedAt when internalDate is absent", async () => {
+    const body = { id: "y", payload: { headers: [] } };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+    await expect(getMessageMetadata("token", "y")).resolves.toEqual({
+      gmailMessageId: "y",
+      from: "",
+      subject: "",
+      receivedAt: null,
+    });
+  });
 });
