@@ -17,6 +17,10 @@ const SORT_OPTIONS: { value: FilterOptions["sort"]; label: string }[] = [
   { value: "updated_desc", label: "Recently updated" },
 ];
 
+const SORT_LABELS: Record<FilterOptions["sort"], string> = Object.fromEntries(
+  SORT_OPTIONS.map((o) => [o.value, o.label]),
+) as Record<FilterOptions["sort"], string>;
+
 export function Toolbar({
   value,
   onChange,
@@ -33,7 +37,11 @@ export function Toolbar({
         }
       >
         <SelectTrigger className="min-w-40" aria-label="Filter by status">
-          <SelectValue />
+          <SelectValue>
+            {(status: string) =>
+              status === "all" ? "All statuses" : getStatusMeta(status).label
+            }
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All statuses</SelectItem>
@@ -64,7 +72,9 @@ export function Toolbar({
         }
       >
         <SelectTrigger className="min-w-44" aria-label="Sort applications">
-          <SelectValue />
+          <SelectValue>
+            {(sort: FilterOptions["sort"]) => SORT_LABELS[sort]}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {SORT_OPTIONS.map((o) => (

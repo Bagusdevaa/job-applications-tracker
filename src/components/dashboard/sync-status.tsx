@@ -9,20 +9,25 @@ import { relativeTime } from "@/lib/format/relative-time";
 export function SyncStatus({ lastSyncedAt }: { lastSyncedAt: string | null }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"generic" | "reconnect" | null>(null);
 
   async function handleSync() {
     setLoading(true);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch("/api/sync", { method: "POST" });
       if (!res.ok) {
-        setError(true);
+        if (res.status === 409) {
+          setError("reconnect");
+          router.refresh();
+        } else {
+          setError("generic");
+        }
         return;
       }
       router.refresh();
     } catch {
-      setError(true);
+      setError("generic");
     } finally {
       setLoading(false);
     }
@@ -34,7 +39,12 @@ export function SyncStatus({ lastSyncedAt }: { lastSyncedAt: string | null }) {
         Last synced{" "}
         <span className="font-mono">{relativeTime(lastSyncedAt)}</span>
       </span>
-      {error && (
+      {error === "reconnect" && (
+        <span role="alert" className="text-destructive">
+          Reconnect needed
+        </span>
+      )}
+      {error === "generic" && (
         <span role="alert" className="text-destructive">
           Sync failed
         </span>

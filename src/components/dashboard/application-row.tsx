@@ -6,17 +6,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import type { DashboardApplication } from "@/lib/dashboard/filter";
 import { relativeTime } from "@/lib/format/relative-time";
-
-function shortDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
+import { shortDate } from "@/lib/format/short-date";
 
 export function ApplicationRow({
   application,
