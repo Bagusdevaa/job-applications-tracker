@@ -44,7 +44,9 @@ export async function parseUserEmails(
     .select("id, gmail_message_id, from_address, subject, received_at")
     .eq("user_id", user.id)
     .eq("parsed", false)
-    .order("received_at", { ascending: true })
+    // Oldest first so the newest email's status wins. nullsFirst treats an
+    // undated email as oldest, so it can't overwrite a newer dated status.
+    .order("received_at", { ascending: true, nullsFirst: true })
     .limit(cap);
 
   const { data: existingApps } = await admin
