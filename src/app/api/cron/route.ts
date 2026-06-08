@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/lib/env.server";
 import { ingestUserEmails, type IngestResult } from "@/lib/sync/ingest";
+import { parseUserEmails, type ParseResult } from "@/lib/sync/parse";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -22,19 +23,32 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const results: IngestResult[] = [];
+  const results: { ingest: IngestResult; parse: ParseResult }[] = [];
   for (const user of users ?? []) {
     if (!user.google_token) continue;
+    const u = {
+      id: user.id,
+      google_token: user.google_token,
+      last_synced_at: user.last_synced_at,
+    };
     try {
-      results.push(
-        await ingestUserEmails({
-          id: user.id,
-          google_token: user.google_token,
-          last_synced_at: user.last_synced_at,
-        }),
-      );
+      const ingest = await ingestUserEmails(u);
+      // Ingest may have nulled a dead token; skip parsing that user this run.
+      const parse: ParseResult = ingest.reauthRequired
+        ? {
+            userId: u.id,
+            parsed: 0,
+            applicationsCreated: 0,
+            eventsAdded: 0,
+            reauthRequired: true,
+          }
+        : await parseUserEmails(u);
+      results.push({ ingest, parse });
     } catch (e) {
-      results.push({ userId: user.id, fetched: 0, stored: 0, error: String(e) });
+      results.push({
+        ingest: { userId: u.id, fetched: 0, stored: 0, error: String(e) },
+        parse: { userId: u.id, parsed: 0, applicationsCreated: 0, eventsAdded: 0, error: String(e) },
+      });
     }
   }
 
